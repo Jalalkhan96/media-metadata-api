@@ -45,6 +45,14 @@ function onAgentMessage(data) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://relay.local");
 
+  // Keep-alive health: no auth, answers even if agent offline so
+  // external pings keep the free Render instance awake.
+  if (url.pathname === "/health") {
+    const body = JSON.stringify({ ok: true, agent: !!(agent && agent.readyState === agent.OPEN), ts: Date.now() });
+    res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
+    return res.end(req.method === "HEAD" ? undefined : body);
+  }
+
   // Public user site: / and /site* ; owner panel: random prefix only.
   // Everything else (incl. /owner) 404s.
   const isPanel = url.pathname === PREFIX || url.pathname.startsWith(PREFIX + "/");
