@@ -14,7 +14,7 @@ const SECRET = process.env.RELAY_SECRET;
 const PREFIX = "/" + (process.env.PANEL_PREFIX || "dxh8ke7ot5rkmq1jkssm6i2d4ewe").replace(/^\/+|\/+$/g, "");
 const CHUNK = 512 * 1024; // base64 chars per frame, keeps frames small for zip uploads
 const TIMEOUT_MS = 120000;
-const MAX_BODY = 15 * 1024 * 1024;
+const MAX_BODY = 30 * 1024 * 1024;
 
 if (!SECRET) { console.error("RELAY_SECRET not set"); process.exit(1); }
 
