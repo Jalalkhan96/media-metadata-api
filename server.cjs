@@ -45,8 +45,11 @@ function onAgentMessage(data) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://relay.local");
 
-  // Only the random prefix path is exposed; everything else 404s.
-  if (url.pathname !== PREFIX && !url.pathname.startsWith(PREFIX + "/")) {
+  // Public user site: / and /site* ; owner panel: random prefix only.
+  // Everything else (incl. /owner) 404s.
+  const isPanel = url.pathname === PREFIX || url.pathname.startsWith(PREFIX + "/");
+  const isSite = url.pathname === "/" || url.pathname === "/site" || url.pathname.startsWith("/site/");
+  if (!isPanel && !isSite) {
     res.writeHead(404, { "content-type": "text/plain" });
     return res.end("not found");
   }
@@ -71,7 +74,9 @@ const server = http.createServer(async (req, res) => {
     if (["host", "content-length", "connection", "x-forwarded-for", "x-forwarded-proto", "x-forwarded-host"].includes(k)) continue;
     headers[k] = v;
   }
-  const path = ("/owner" + url.pathname.slice(PREFIX.length)) + url.search;
+  const path = (isPanel
+    ? "/owner" + url.pathname.slice(PREFIX.length)
+    : url.pathname === "/" ? "/site" : url.pathname) + url.search;
   const id = String(++seq) + "-" + Date.now().toString(36);
 
   const result = new Promise((resolve, reject) => {
@@ -96,7 +101,7 @@ const server = http.createServer(async (req, res) => {
     const r = await result;
     let body = r.chunks.length ? Buffer.from(r.chunks.join(""), "base64") : Buffer.alloc(0);
     const ct = r.headers["content-type"] || r.headers["Content-Type"] || "";
-    if (body.length && /text|html|javascript|json/.test(ct)) {
+    if (isPanel && body.length && /text|html|javascript|json/.test(ct)) {
       body = Buffer.from(
         body.toString("utf8").split("/owner/").join(PREFIX + "/").split('"/owner"').join('"' + PREFIX + '"'),
         "utf8"
